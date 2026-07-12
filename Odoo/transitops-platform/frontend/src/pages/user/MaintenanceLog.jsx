@@ -3,7 +3,7 @@ import { useStore } from '../../context/StoreContext';
 import { formatCurrency } from '../../utils/formatters';
 
 const MaintenanceLog = () => {
-  const { maintenanceLogs, vehicles, logMaintenance } = useStore();
+  const { maintenanceLogs, vehicles, logMaintenance, closeMaintenance } = useStore();
   const [form, setForm] = useState({ vehicleId: vehicles[0]?.id || '', note: '', maintenanceCost: '' });
   const [status, setStatus] = useState('');
 
@@ -14,11 +14,12 @@ const MaintenanceLog = () => {
       return;
     }
 
-    logMaintenance({
+    const result = logMaintenance({
       vehicleId: form.vehicleId,
       note: form.note,
       maintenanceCost: Number(form.maintenanceCost),
     });
+    if (result.error) { setStatus(result.error); return; }
     setStatus('Maintenance log created successfully.');
     setForm({ vehicleId: vehicles[0]?.id || '', note: '', maintenanceCost: '' });
   };
@@ -45,7 +46,7 @@ const MaintenanceLog = () => {
                       <p className="text-lg font-semibold text-slate-900">{log.vehicleId}</p>
                       <p className="text-sm text-slate-500">{new Date(log.createdAt).toLocaleDateString()}</p>
                     </div>
-                    <span className="text-sm font-semibold text-slate-700">{formatCurrency(log.maintenanceCost)}</span>
+                    <div className="flex items-center gap-2"><span className="text-sm font-semibold text-slate-700">{formatCurrency(log.maintenanceCost)}</span>{log.status === 'Open' && <button className="secondary-button" onClick={() => { const result = closeMaintenance(log.id); setStatus(result.error || 'Maintenance closed and vehicle returned to Available.'); }}>Close</button>}</div>
                   </div>
                   <p className="mt-3 text-slate-600">{log.note}</p>
                 </div>
@@ -62,7 +63,7 @@ const MaintenanceLog = () => {
             <label>
               Vehicle
               <select value={form.vehicleId} onChange={(event) => setForm({ ...form, vehicleId: event.target.value })} required>
-                {vehicles.map((vehicle) => (
+                {vehicles.filter((vehicle) => vehicle.status !== 'Retired').map((vehicle) => (
                   <option value={vehicle.id} key={vehicle.id}>{vehicle.model} ({vehicle.id})</option>
                 ))}
               </select>

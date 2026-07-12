@@ -89,7 +89,7 @@ export const AuthCard = ({ children }) => (
 );
 
 const Login = () => {
-  const { user, login } = useAuth();
+  const { user, login, register } = useAuth();
   const navigate = useNavigate();
   const [tab, setTab] = useState('signin');
   const [signin, setSignin] = useState({ email: '', password: '', remember: true });
@@ -117,15 +117,18 @@ const Login = () => {
     window.setTimeout(() => navigate('/'), 750);
   };
 
-  const submitSignUp = (event) => {
+  const submitSignUp = async (event) => {
     event.preventDefault();
     if (signup.password !== signup.confirmPassword) return announce('Passwords do not match. Please try again.', 'error');
     if (!signup.terms) return announce('Please accept the Terms and Privacy Policy to continue.', 'error');
     setLoading(true);
-    window.setTimeout(() => {
-      setLoading(false);
-      announce(`Your workspace for ${signup.company} is ready to configure.`);
-    }, 650);
+    const result = await register({ fullName: signup.name, company: signup.company, email: signup.email, password: signup.password });
+    setLoading(false);
+    if (result.error) return announce(result.error, 'error');
+    setSignin({ email: signup.email, password: '', remember: true });
+    setSignup(initialSignUp);
+    setTab('signin');
+    announce('Account created. Please sign in with your new credentials.');
   };
 
   const socialAuth = (provider) => announce(`${provider} sign-in is ready to connect to your identity provider.`);
@@ -179,7 +182,7 @@ const Login = () => {
           </AnimatePresence>
           <div className="my-6 flex items-center gap-3"><span className="h-px flex-1 bg-slate-200" /><span className="text-xs font-medium text-slate-400">OR CONTINUE WITH</span><span className="h-px flex-1 bg-slate-200" /></div>
           <div className="grid gap-2.5"><SocialButton provider="Google" icon={<GoogleMark />} onClick={() => socialAuth('Google')} /><SocialButton provider="Microsoft" icon={<MicrosoftMark />} onClick={() => socialAuth('Microsoft')} /><SocialButton provider="GitHub" icon={<Github className="h-5 w-5" />} onClick={() => socialAuth('GitHub')} /></div>
-          {tab === 'signin' ? <p className="mt-5 text-center text-xs text-slate-400">Demo: admin@transitops.com / admin123</p> : null}
+          {tab === 'signin' ? <p className="mt-5 text-center text-xs text-slate-400">Demo admin: admin@transitops.com / admin123</p> : null}
         </AuthCard>
       </section>
       <AnimatePresence>{toast ? <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 18 }} role="status" className={`fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-xl ${toast.type === 'error' ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-emerald-200 bg-white text-slate-700'}`}>{toast.type === 'error' ? <CircleAlert className="h-5 w-5 text-rose-500" /> : <PackageCheck className="h-5 w-5 text-emerald-500" />}{toast.message}</motion.div> : null}</AnimatePresence>

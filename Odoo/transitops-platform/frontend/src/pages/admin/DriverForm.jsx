@@ -5,7 +5,7 @@ import { useStore } from '../../context/StoreContext';
 const DriverForm = () => {
   const navigate = useNavigate();
   const { addDriver } = useStore();
-  const [form, setForm] = useState({ name: '', license: '', expiration: '' });
+  const [form, setForm] = useState({ name: '', license: '', licenseCategory: 'B', expiration: '', contactNumber: '', safetyScore: '80' });
   const [error, setError] = useState('');
 
   const handleSubmit = (event) => {
@@ -15,7 +15,9 @@ const DriverForm = () => {
       return;
     }
 
-    addDriver(form);
+    if (new Date(form.expiration) < new Date().setHours(0, 0, 0, 0)) { setError('An expired license cannot be registered as available.'); return; }
+    const result = addDriver(form);
+    if (result.error) { setError(result.error); return; }
     navigate('/admin/drivers');
   };
 
@@ -58,6 +60,9 @@ const DriverForm = () => {
               required
             />
           </label>
+          <label>License category<select value={form.licenseCategory} onChange={(event) => setForm({ ...form, licenseCategory: event.target.value })}><option>B</option><option>C</option><option>Heavy</option></select></label>
+          <label>Contact number<input type="tel" value={form.contactNumber} onChange={(event) => setForm({ ...form, contactNumber: event.target.value })} placeholder="+91 98765 10004" required /></label>
+          <label>Safety score<input type="number" min="0" max="100" value={form.safetyScore} onChange={(event) => setForm({ ...form, safetyScore: event.target.value })} required /></label>
           {error ? <div className="form-error">{error}</div> : null}
           <button className="primary-button" type="submit">Register driver</button>
         </form>

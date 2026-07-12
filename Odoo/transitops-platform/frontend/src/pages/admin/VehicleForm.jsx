@@ -6,27 +6,28 @@ import { formatKilograms } from '../../utils/formatters';
 const VehicleForm = () => {
   const navigate = useNavigate();
   const { addVehicle, availableVehicles } = useStore();
-  const [form, setForm] = useState({ id: '', model: '', maxCapacity: '', currentOdometer: '' });
+  const [form, setForm] = useState({ registrationNumber: '', name: '', model: '', type: 'Van', region: 'West', maxCapacity: '', currentOdometer: '', acquisitionCost: '' });
   const [error, setError] = useState('');
 
   const currentCapacity = Number(form.maxCapacity || 0);
   const preview = useMemo(
     () => ({
-      id: form.id || 'Van-XX',
+      id: form.registrationNumber || 'REG-0000',
       model: form.model || 'Transit Pro',
       maxCapacity: currentCapacity || 0,
     }),
-    [form.id, form.model, currentCapacity]
+    [form.registrationNumber, form.model, currentCapacity]
   );
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    if (!form.id || !form.model || !form.maxCapacity || !form.currentOdometer) {
+    if (!form.registrationNumber || !form.name || !form.model || !form.maxCapacity || !form.currentOdometer || !form.acquisitionCost) {
       setError('Please complete all fields before submitting.');
       return;
     }
 
-    addVehicle({ id: form.id, model: form.model, maxCapacity: Number(form.maxCapacity), initialOdometer: Number(form.currentOdometer) });
+    const result = addVehicle(form);
+    if (result.error) { setError(result.error); return; }
     navigate('/admin/vehicles');
   };
 
@@ -46,21 +47,24 @@ const VehicleForm = () => {
             <label>
               Registration number
               <input
-                value={form.id}
-                onChange={(event) => setForm({ ...form, id: event.target.value })}
-                placeholder="Van-21"
+                value={form.registrationNumber}
+                onChange={(event) => setForm({ ...form, registrationNumber: event.target.value })}
+                placeholder="MH12AB1234"
                 required
               />
             </label>
             <label>
               Vehicle name
               <input
-                value={form.model}
-                onChange={(event) => setForm({ ...form, model: event.target.value })}
-                placeholder="Transit Pro"
+                value={form.name}
+                onChange={(event) => setForm({ ...form, name: event.target.value })}
+                placeholder="Van-21"
                 required
               />
             </label>
+            <label>Model<input value={form.model} onChange={(event) => setForm({ ...form, model: event.target.value })} placeholder="Transit Pro" required /></label>
+            <label>Vehicle type<select value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value })}><option>Van</option><option>Truck</option><option>Box truck</option><option>Other</option></select></label>
+            <label>Region<select value={form.region} onChange={(event) => setForm({ ...form, region: event.target.value })}><option>West</option><option>North</option><option>South</option><option>East</option></select></label>
             <label>
               Max capacity (kg)
               <input
@@ -71,6 +75,7 @@ const VehicleForm = () => {
                 required
               />
             </label>
+            <label>Acquisition cost<input type="number" min="0" value={form.acquisitionCost} onChange={(event) => setForm({ ...form, acquisitionCost: event.target.value })} placeholder="28000" required /></label>
             <label>
               Current odometer
               <input

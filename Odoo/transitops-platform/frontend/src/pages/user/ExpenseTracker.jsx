@@ -1,14 +1,22 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useStore } from '../../context/StoreContext';
 import { formatCurrency } from '../../utils/formatters';
 
 const ExpenseTracker = () => {
-  const { completedTrips, expenseSummary } = useStore();
+  const { completedTrips, expenseSummary, vehicles, addFuelLog, addExpense } = useStore();
+  const [entry, setEntry] = useState({ kind: 'fuel', vehicleId: '', liters: '', cost: '', category: 'Toll', amount: '', description: '' });
+  const [message, setMessage] = useState('');
 
   const recentExpenses = useMemo(
     () => [...completedTrips].sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt)).slice(0, 5),
     [completedTrips]
   );
+  const submitEntry = (event) => {
+    event.preventDefault();
+    const result = entry.kind === 'fuel' ? addFuelLog({ vehicleId: entry.vehicleId, liters: entry.liters, cost: entry.cost }) : addExpense({ vehicleId: entry.vehicleId, category: entry.category, amount: entry.amount, description: entry.description });
+    setMessage(result.error || 'Expense entry recorded.');
+    if (!result.error) setEntry({ kind: 'fuel', vehicleId: '', liters: '', cost: '', category: 'Toll', amount: '', description: '' });
+  };
 
   return (
     <section className="page-shell">
@@ -34,6 +42,13 @@ const ExpenseTracker = () => {
           <div className="kpi-value">{formatCurrency(expenseSummary.tollCost)}</div>
         </div>
       </div>
+
+      <div className="card-panel mt-6"><h2 className="text-lg font-semibold text-slate-900">Record fuel or expense</h2><form className="form-grid mt-4" onSubmit={submitEntry}>
+        <label>Entry type<select value={entry.kind} onChange={(e) => setEntry({ ...entry, kind: e.target.value })}><option value="fuel">Fuel log</option><option value="expense">Expense</option></select></label>
+        <label>Vehicle<select value={entry.vehicleId} onChange={(e) => setEntry({ ...entry, vehicleId: e.target.value })} required><option value="">Select vehicle</option>{vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.registrationNumber}</option>)}</select></label>
+        {entry.kind === 'fuel' ? <><label>Liters<input type="number" min="0.01" value={entry.liters} onChange={(e) => setEntry({ ...entry, liters: e.target.value })} required /></label><label>Fuel cost<input type="number" min="0" value={entry.cost} onChange={(e) => setEntry({ ...entry, cost: e.target.value })} required /></label></> : <><label>Category<select value={entry.category} onChange={(e) => setEntry({ ...entry, category: e.target.value })}><option>Toll</option><option>Maintenance</option><option>Parking</option><option>Other</option></select></label><label>Amount<input type="number" min="0" value={entry.amount} onChange={(e) => setEntry({ ...entry, amount: e.target.value })} required /></label><label>Description<input value={entry.description} onChange={(e) => setEntry({ ...entry, description: e.target.value })} /></label></>}
+        {message && <div className="form-error">{message}</div>}<button className="primary-button" type="submit">Record entry</button>
+      </form></div>
 
       <div className="card-panel mt-6">
         <div className="flex items-center justify-between gap-4">

@@ -4,7 +4,7 @@ import Modal from '../components/Modal';
 import StatusBadge from '../components/StatusBadge';
 
 const ActiveTripsView = () => {
-  const { activeTrips, vehicles, drivers, completeTrip } = useStore();
+  const { activeTrips, vehicles, drivers, completeTrip, cancelTrip } = useStore();
   const [selectedTrip, setSelectedTrip] = useState(null);
   const [completionData, setCompletionData] = useState({ finalOdometer: '', fuelConsumed: '', fuelCost: '' });
   const [error, setError] = useState('');
@@ -26,7 +26,8 @@ const ActiveTripsView = () => {
       return;
     }
 
-    completeTrip({ tripId: selectedTrip.id, finalOdometer, fuelConsumed, fuelCost });
+    const result = completeTrip({ tripId: selectedTrip.id, finalOdometer, fuelLiters: fuelConsumed, fuelCost });
+    if (result.error) { setError(result.error); return; }
     setSelectedTrip(null);
     setCompletionData({ finalOdometer: '', fuelConsumed: '', fuelCost: '' });
     setError('');
@@ -59,6 +60,9 @@ const ActiveTripsView = () => {
                     <StatusBadge status={trip.status} />
                     <button className="secondary-button" onClick={() => setSelectedTrip(trip)}>
                       Complete trip
+                    </button>
+                    <button className="secondary-button" onClick={() => cancelTrip(trip.id)}>
+                      Cancel trip
                     </button>
                   </div>
                 </div>
