@@ -1,0 +1,18 @@
+import { Router } from 'express';
+import { body } from 'express-validator';
+import { authenticateJWT, authorizeRoles } from '../middleware/auth.js';
+import { validate } from '../middleware/errors.js';
+import { register, login, me, refresh } from '../controllers/auth.controller.js';
+import { vehicles, drivers, trips, maintenance, fuelLogs, expenses, dashboard, analytics, tripsCsv, expensesCsv } from '../controllers/resources.controller.js';
+
+const api = Router(); const manager = ['FLEET_MANAGER']; const dispatch = ['FLEET_MANAGER', 'DISPATCHER']; const safety = ['FLEET_MANAGER', 'SAFETY_OFFICER']; const financial = ['FLEET_MANAGER', 'FINANCIAL_ANALYST'];
+api.post('/auth/register', [body('fullName').trim().notEmpty(), body('email').isEmail(), body('password').isLength({ min: 8 })], validate, register);
+api.post('/auth/login', [body('email').isEmail(), body('password').notEmpty()], validate, login); api.post('/auth/refresh', [body('refreshToken').notEmpty()], validate, refresh); api.get('/auth/me', authenticateJWT, me);
+const crud = (path, controller, roles, validators = []) => { api.get(path, authenticateJWT, controller.list); api.get(`${path}/:id`, authenticateJWT, controller.get); api.post(path, authenticateJWT, authorizeRoles(...roles), validators, validate, controller.create); api.put(`${path}/:id`, authenticateJWT, authorizeRoles(...roles), validators, validate, controller.update); api.delete(`${path}/:id`, authenticateJWT, authorizeRoles(...roles), controller.remove); };
+crud('/vehicles', vehicles, manager, [body('registrationNumber').trim().notEmpty(), body('make').trim().notEmpty(), body('model').trim().notEmpty(), body('maxLoadCapacity').isFloat({ gt: 0 })]);
+crud('/drivers', drivers, safety, [body('fullName').trim().notEmpty(), body('licenseNumber').trim().notEmpty(), body('licenseExpiry').isISO8601()]);
+api.get('/trips', authenticateJWT, trips.list); api.get('/trips/:id', authenticateJWT, trips.get); api.post('/trips', authenticateJWT, authorizeRoles(...dispatch), [body('vehicleId').isUUID(), body('driverId').isUUID(), body('cargoWeight').isFloat({ gt: 0 }), body('origin').trim().notEmpty(), body('destination').trim().notEmpty()], validate, trips.create); api.put('/trips/:id/dispatch', authenticateJWT, authorizeRoles(...dispatch), trips.dispatch); api.put('/trips/:id/complete', authenticateJWT, authorizeRoles(...dispatch), trips.complete); api.put('/trips/:id/cancel', authenticateJWT, authorizeRoles(...dispatch), trips.cancel);
+api.get('/maintenance', authenticateJWT, maintenance.list); api.post('/maintenance', authenticateJWT, authorizeRoles(...manager), [body('vehicleId').isUUID(), body('description').trim().notEmpty()], validate, maintenance.create); api.put('/maintenance/:id/close', authenticateJWT, authorizeRoles(...manager), maintenance.close);
+api.get('/fuel-logs', authenticateJWT, authorizeRoles(...financial), fuelLogs.list); api.post('/fuel-logs', authenticateJWT, authorizeRoles(...financial), [body('vehicleId').isUUID(), body('liters').isFloat({ gt: 0 }), body('cost').isFloat({ gte: 0 })], validate, fuelLogs.create); api.get('/expenses', authenticateJWT, authorizeRoles(...financial), expenses.list); api.post('/expenses', authenticateJWT, authorizeRoles(...financial), [body('category').trim().notEmpty(), body('amount').isFloat({ gte: 0 })], validate, expenses.create);
+api.get('/dashboard/kpis', authenticateJWT, dashboard); api.get('/reports/analytics', authenticateJWT, authorizeRoles(...financial), analytics); api.get('/reports/trips/csv', authenticateJWT, tripsCsv); api.get('/reports/expenses/csv', authenticateJWT, authorizeRoles(...financial), expensesCsv);
+export default api;
