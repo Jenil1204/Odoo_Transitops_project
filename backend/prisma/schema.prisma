@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  ON_TRIP
+  IN_SHOP
+  RETIRED
+}
+enum DriverStatus {
+  AVAILABLE
+  ON_TRIP
+  OFF_DUTY
+  SUSPENDED
+}
+enum TripStatus {
+  DRAFT
+  DISPATCHED
+  COMPLETED
+  CANCELLED
+}
+enum MaintenanceStatus {
+  OPEN
+  CLOSED
+}
+
+model Role {
+  id String @id @default(uuid())
+  name String @unique
+  users User[]
+  createdAt DateTime @default(now())
+}
+model User {
+  id String @id @default(uuid())
+  fullName String
+  email String @unique
+  passwordHash String
+  roleId String
+  role Role @relation(fields: [roleId], references: [id])
+  refreshToken String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Vehicle {
+  id String @id @default(uuid())
+  registrationNumber String @unique
+  name String @default("")
+  make String
+  model String
+  type String @default("Other")
+  region String @default("Unassigned")
+  maxLoadCapacity Decimal @db.Decimal(10, 2)
+  currentOdometer Decimal @default(0)
+  acquisitionCost Decimal @default(0)
+  status VehicleStatus @default(AVAILABLE)
+  trips Trip[]
+  maintenanceLogs MaintenanceLog[]
+  fuelLogs FuelLog[]
+  expenses Expense[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Driver {
+  id String @id @default(uuid())
+  fullName String
+  licenseNumber String @unique
+  licenseCategory String @default("Unspecified")
+  licenseExpiry DateTime
+  contactNumber String?
+  safetyScore Int @default(80)
+  status DriverStatus @default(AVAILABLE)
+  trips Trip[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Trip {
+  id String @id @default(uuid())
+  vehicleId String
+  driverId String
+  cargoWeight Decimal @db.Decimal(10, 2)
+  origin String
+  destination String
+  plannedDistance Decimal @default(0)
+  startOdometer Decimal?
+  revenue Decimal @default(0)
+  status TripStatus @default(DRAFT)
+  dispatchedAt DateTime?
+  completedAt DateTime?
+  finalOdometer Decimal?
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+  driver Driver @relation(fields: [driverId], references: [id])
+  fuelLogs FuelLog[]
+  expenses Expense[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model MaintenanceLog {
+  id String @id @default(uuid())
+  vehicleId String
+  description String
+  cost Decimal @default(0)
+  status MaintenanceStatus @default(OPEN)
+  openedAt DateTime @default(now())
+  closedAt DateTime?
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+}
+model FuelLog {
+  id String @id @default(uuid())
+  vehicleId String
+  tripId String?
+  liters Decimal @db.Decimal(10, 2)
+  cost Decimal @db.Decimal(10, 2)
+  odometer Decimal?
+  loggedAt DateTime @default(now())
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+  trip Trip? @relation(fields: [tripId], references: [id])
+}
+model Expense {
+  id String @id @default(uuid())
+  vehicleId String?
+  tripId String?
+  category String
+  amount Decimal @db.Decimal(10, 2)
+  description String?
+  incurredAt DateTime @default(now())
+  vehicle Vehicle? @relation(fields: [vehicleId], references: [id])
+  trip Trip? @relation(fields: [tripId], references: [id])
+}

@@ -1,0 +1,13 @@
+ALTER TABLE "Vehicle"
+  ADD COLUMN "name" TEXT NOT NULL DEFAULT '',
+  ADD COLUMN "type" TEXT NOT NULL DEFAULT 'Other',
+  ADD COLUMN "region" TEXT NOT NULL DEFAULT 'Unassigned';
+
+ALTER TABLE "Driver"
+  ADD COLUMN "licenseCategory" TEXT NOT NULL DEFAULT 'Unspecified',
+  ADD COLUMN "contactNumber" TEXT,
+  ADD COLUMN "safetyScore" INTEGER NOT NULL DEFAULT 80;
+
+ALTER TABLE "Trip"
+  ADD COLUMN "plannedDistance" DECIMAL(65,30) NOT NULL DEFAULT 0,
+  ADD COLUMN "startOdometer" DECIMAL(65,30);
